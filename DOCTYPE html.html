@@ -1,0 +1,173 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>安乐死法第 379 号程序</title>
+<style>
+  /* ===== XP Luna 外壳 ===== */
+  html,body{margin:0;height:100%;background:#3A6EA5;font-family:Tahoma,Arial;font-size:12px;color:#000;overflow:hidden}
+  .xpWin{
+    position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+    border:1px solid #0054E3;background:#EBF3FD;border-radius:6px 6px 0 0;
+    box-shadow:2px 2px 8px rgba(0,0,0,.4)
+  }
+  .xpTitle{
+    height:22px;padding:0 6px;background:linear-gradient(180deg,#5B9BD5 0%,#3A6EA5 100%);
+    color:#FFF;font-weight:bold;border-radius:6px 6px 0 0;display:flex;align-items:center
+  }
+  .xpTitle img{width:16px;height:16px;margin-right:4px}
+  .xpTitle span{flex:1}
+  .xpClose{width:16px;height:14px;background:#ECE9D8;border:1px outset #FFF;font-size:10px;line-height:12px;text-align:center;cursor:pointer;color:#000}
+  .xpClose:active{border:inset}
+  .xpBody{padding:20px}
+
+  /* ===== 主窗口内容 ===== */
+  #mainWin{width:460px}
+  #page1{padding:0 20px 20px;line-height:1.6}
+  #page2{display:none;background:#0000AA;color:#FFF;padding:20px;font-family:"Courier New",monospace;font-size:20px;text-align:center}
+  .grid{display:grid;grid-template-columns:repeat(3,60px);gap:12px;margin:14px auto}
+  .cell{width:60px;height:60px;line-height:60px;border:1px solid #FFF;cursor:pointer}
+  .cell.done{background:#00FF00;color:#000}
+  #zero{width:200px;height:60px;line-height:60px;border:1px solid #FFF;margin:12px auto 0;cursor:pointer}
+  #timer{margin-top:12px;font-size:22px}
+
+  /* ===== 加载弹窗 ===== */
+  #loaderWin{width:300px;display:none}
+  #barBox{width:100%;height:20px;border:1px inset #7F9DB9;background:#FFF;margin-top:10px}
+  #bar{width:0;height:100%;background:#316AC5;transition:width 1s}
+</style>
+</head>
+<body>
+
+<!-- ================= 主窗口 ================= -->
+<div id="mainWin" class="xpWin">
+  <div class="xpTitle">
+    <img src="data:image/bmp;base64,Qk08AAAAAAAAADYAAAAoAAAAEAAAABAAAAABACAAAAAAAEA3AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" alt="i">
+    <span>安乐死法第 379 号程序</span>
+    <div class="xpClose" onclick="terminate('程序已终止')">×</div>
+  </div>
+  <!-- 一级 -->
+  <div id="page1" class="xpBody">
+    <strong>身份确认：云天明</strong><br><br>
+    程序说明：<br>
+    • 请在 10 秒内依次点击数字 <b>1 → 2 → … → 9</b>。<br>
+    • 点击 <b>0</b>、顺序错误、超时均会立即终止。<br>
+    • 完成后进入 10 秒取消窗口。<br>
+    • 终止后不可恢复。<br><br>
+    <button class="xpBtn" style="padding:4px 12px;border:1px solid #003C74;background:linear-gradient(#FFF,#ECE9D8);cursor:pointer" onclick="showLoader()">确认</button>
+  </div>
+
+  <!-- 二级（隐藏） -->
+  <div id="page2" class="xpBody">
+    <div>执行人：云天明</div>
+    <div style="margin:12px 0">请在十秒内完成以下操作，否则程序将立即终止。</div>
+
+    <div id="grid" class="grid"></div>
+    <div id="zero">0</div>
+
+    <div id="msg"></div>
+    <div id="timer"></div>
+  </div>
+</div>
+
+<!-- ================= 加载弹窗 ================= -->
+<div id="loaderWin" class="xpWin">
+  <div class="xpTitle">
+    <img src="data:image/bmp;base64,Qk08AAAAAAAAADYAAAAoAAAAEAAAABAAAAABACAAAAAAAEA3AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" alt="i">
+    <span>正在载入</span>
+    <div class="xpClose" onclick="terminate('程序已终止')">×</div>
+  </div>
+  <div class="xpBody">
+    正在载入程序，请稍候…
+    <div id="barBox"><div id="bar"></div></div>
+  </div>
+</div>
+
+<script>
+/* ========= 工具 ========= */
+function rand9(){
+  const a=[1,2,3,4,5,6,7,8,9];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function countdown(sec,onTick,onEnd){
+  let left=sec;
+  onTick(left);
+  return setInterval(()=>{
+    left--;
+    onTick(left);
+    if(left<=0){ clearInterval(timerID); onEnd(); }
+  },1000);
+}
+
+/* ========= 显示加载弹窗 ========= */
+function showLoader(){
+  document.getElementById('mainWin').style.display='none';
+  document.getElementById('loaderWin').style.display='block';
+  setTimeout(()=>document.getElementById('bar').style.width='100%',50);
+  setTimeout(()=>{
+    document.getElementById('loaderWin').style.display='none';
+    document.getElementById('mainWin').style.display='block';
+    document.getElementById('page1').style.display='none';
+    document.getElementById('page2').style.display='block';
+    startLevel2();
+  },1100);
+}
+
+/* ========= 二级逻辑 ========= */
+const grid = document.getElementById('grid');
+const zero = document.getElementById('zero');
+const msg  = document.getElementById('msg');
+const timer= document.getElementById('timer');
+let seq, cells, target, timeLeft, timerID;
+
+function drawGrid(){
+  seq=rand9(); target=1;
+  grid.innerHTML=''; cells=[];
+  seq.forEach(n=>{
+    const d=document.createElement('div');
+    d.textContent=n; d.className='cell';
+    cells.push(d);
+    d.onclick=()=>click(n,d);
+    grid.appendChild(d);
+  });
+  zero.onclick=()=>terminate('程序已终止');
+}
+function click(n,el){
+  if(n!==target) return terminate('程序已终止');
+  el.classList.add('done');
+  if(++target>9){
+    clearInterval(timerID);
+    msg.innerHTML='确认完毕，程序将在十秒后执行。<br>如需取消，请点击 0。';
+    startSecondCountdown();
+  }else{
+    resetFirstTimer();
+  }
+}
+function resetFirstTimer(){
+  clearInterval(timerID);
+  timeLeft=10;
+  timerID=countdown(timeLeft,l=>timer.textContent=`剩余时间：${l}秒`,()=>terminate('程序已终止'));
+}
+function startSecondCountdown(){
+  timerID=countdown(10,
+    l=>timer.textContent=`剩余时间：${l}秒`,
+    ()=>terminate('程序即将执行')
+  );
+  zero.onclick=()=>terminate('程序已终止');
+}
+function terminate(reason){
+  clearInterval(timerID);
+  document.body.innerHTML='<div style="height:100%;background:#0000AA;color:#FFF;display:flex;align-items:center;justify-content:center;font-size:28px">'+reason+'</div>';
+}
+function startLevel2(){
+  drawGrid();
+  resetFirstTimer();
+}
+</script>
+</body>
+</html>
+
